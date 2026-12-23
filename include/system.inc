@@ -7,6 +7,7 @@
 %define SYS.alarm 37
 %define SYS.socket 41
 %define SYS.connect 42
+%define SYS.sendto 44
 %define SYS.accept 43
 %define SYS.shutdown 48
 %define SYS.bind 49
@@ -27,6 +28,9 @@
 %define O_CLOEXEC 0x80000
 %define SOL_SOCKET 1
 %define SO_REUSEADDR 2
+%define IPPROTO_TCP 6
+%define TCP_NODELAY 1
+%define MSG_MORE 0x8000
 %define SO_RCVTIMEO 20
 %define SO_SNDTIMEO 21
 %define SHUT_WR 1

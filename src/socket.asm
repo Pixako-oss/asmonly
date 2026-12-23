@@ -5,7 +5,25 @@ section .rodata
 align 8, db 0
 network_timeout: dq 5, 0
 
+align 8, db 0
+enabled: dq 1
+
 section .text
+
+method Socket.send_at_once
+    mov esi, IPPROTO_TCP
+    mov edx, TCP_NODELAY
+    lea r10, [enabled]
+    mov r8d, 4
+    system setsockopt
+    ret
+
+method Socket.hold
+    mov r10d, MSG_MORE
+    xor r8d, r8d
+    xor r9d, r9d
+    system sendto
+    ret
 
 method Socket.limit
     push rbx
@@ -45,6 +63,8 @@ method Socket.listen
     mov r10, rsp
     mov r8d, 4
     system setsockopt
+    mov rdi, rbx
+    call Socket.send_at_once
     mov word [rsp + SocketAddress.family], AF_INET
     mov eax, r13d
     xchg al, ah
@@ -131,6 +151,8 @@ method Socket.connect
     mov rbx, rax
     mov rdi, rbx
     call Socket.limit
+    mov rdi, rbx
+    call Socket.send_at_once
     mov word [rsp + SocketAddress.family], AF_INET
     mov eax, r13d
     xchg al, ah

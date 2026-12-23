@@ -2,6 +2,7 @@
 %define ANY_ADDRESS 0
 %define BACKLOG 128
 %define CONNECTION_SECONDS 30
+%define IDLE_SECONDS 15
 
 struc Server
     .router resq 1

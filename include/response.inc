@@ -3,6 +3,7 @@ struc Response
     .type resq 1
     .body resq 1
     .headers resq 1
+    .persistent resq 1
 endstruc
 
 extern ContentType.html

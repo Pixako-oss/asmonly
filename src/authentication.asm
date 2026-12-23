@@ -67,10 +67,6 @@ method Authentication.sha2
     call Sha256.hash
     mov rdi, rbx
     mov esi, SHA256_SIZE
-    mov rdx, rsp
-    call Sha256.hash
-    mov rdi, rsp
-    mov esi, SHA256_SIZE
     lea rdx, [stage]
     call Sha256.hash
     movups xmm0, [nonce]

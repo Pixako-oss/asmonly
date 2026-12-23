@@ -131,7 +131,14 @@ method Response.build_headers
     lea rdi, [headers]
     mov rsi, [rbx + Response.headers]
     call Buffer.append_string
-    header "X-Content-Type-Options: nosniff", 13, 10, "Connection: close", 13, 10, 13, 10
+    header "X-Content-Type-Options: nosniff", 13, 10, "Connection: "
+    literal rsi, "close"
+    literal rax, "keep-alive"
+    cmp qword [rbx + Response.persistent], 0
+    cmovne rsi, rax
+    lea rdi, [headers]
+    call Buffer.append_string
+    header 13, 10, 13, 10
     pop rbx
     ret
 
@@ -158,15 +165,18 @@ method Response.send
     mov rdi, r12
     mov rsi, [headers + String.data]
     mov rdx, [headers + String.length]
-    call Socket.write_all
+    mov rax, [rbx + Response.body]
     test r13, r13
-    jnz .done
+    jnz .headers_only
+    cmp qword [rax + String.length], 0
+    je .headers_only
+    call Socket.hold
     mov rax, [rbx + Response.body]
     mov rdi, r12
     mov rsi, [rax + String.data]
     mov rdx, [rax + String.length]
+.headers_only:
     call Socket.write_all
-.done:
     pop r13
     pop r12
     pop rbx

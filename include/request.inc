@@ -18,3 +18,5 @@ extern Request.header
 extern Request.cookie
 extern Request.is_head
 extern Request.is_readable
+extern Request.is_persistent
+extern Form.received_part

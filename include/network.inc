@@ -9,6 +9,7 @@ extern Address.parse
 extern Resolver.resolve
 extern Socket.listen
 extern Socket.connect
+extern Socket.hold
 extern Socket.write_all
 extern Socket.read_all
 extern Socket.finish
