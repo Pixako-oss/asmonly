@@ -12,14 +12,17 @@ method Parameter.matches
     ret
 
 method Request.parameter
+    add rdi, Request.query
+
+method Parameter.find
     push rbx
     push rbp
     push r12
     push r13
     push r14
     push r15
-    mov rbx, [rdi + Request.query + String.data]
-    mov r12, [rdi + Request.query + String.length]
+    mov rbx, [rdi + String.data]
+    mov r12, [rdi + String.length]
     mov r13, rsi
     mov r14, rdx
 .next:

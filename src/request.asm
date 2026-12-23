@@ -27,6 +27,7 @@ method Request.receive
     push r13
     mov rbx, rdi
     mov r12, rsi
+    mov [rbx + Request.socket], r12
 .read:
     mov rcx, [rbx + Request.length]
     mov edx, REQUEST_CAPACITY

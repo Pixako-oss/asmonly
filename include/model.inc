@@ -109,5 +109,7 @@ __SECT__
 extern Model.migrate
 extern Model.find
 extern Model.find_by
+extern Model.list
+extern Model.next
 extern Model.save
 extern Model.delete

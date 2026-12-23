@@ -28,6 +28,7 @@ extern String.index
 extern String.starts_with
 extern String.parse_number
 extern Url.decode
+extern Date.append
 extern Url.hex_digit
 extern Url.encode
 extern Hex.encode

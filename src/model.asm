@@ -33,7 +33,7 @@ method Model.build_select
     mov rsi, [r12 + Column.name]
     call Buffer.append_string
     lea rdi, [statement]
-    literal rsi, "`=? LIMIT 1"
+    literal rsi, "`=? ORDER BY `id` DESC LIMIT 1"
     call Buffer.append_string
     pop r12
     pop rbx
@@ -195,5 +195,54 @@ method Model.delete
 .failed:
     xor eax, eax
 .done:
+    pop rbx
+    ret
+
+method Model.list
+    push rbx
+    push r12
+    sub rsp, 40
+    mov rbx, rdi
+    mov [rsp], rsi
+    mov [rsp + VALUE_SIZE], rdx
+    lea rdi, [statement]
+    call Buffer.clear
+    mov rax, [rbx + Record.model]
+    lea rdi, [statement]
+    mov rsi, [rax + Model.select_query]
+    call Buffer.append_string
+    lea rdi, [statement]
+    literal rsi, "`id`<? ORDER BY `id` DESC LIMIT ?"
+    call Buffer.append_string
+    lea rdi, [statement]
+    call Statement.prepare
+    test rax, rax
+    jz .failed
+    mov edi, TYPE_INTEGER
+    mov rsi, rsp
+    call Statement.bind
+    mov edi, TYPE_INTEGER
+    lea rsi, [rsp + VALUE_SIZE]
+    call Statement.bind
+    call Statement.execute
+    jmp .done
+.failed:
+    xor eax, eax
+.done:
+    add rsp, 40
+    pop r12
+    pop rbx
+    ret
+
+method Model.next
+    push rbx
+    lea rdi, [rdi + Record.id]
+    call Statement.fetch
+    mov ebx, eax
+    test eax, eax
+    jnz .done
+    call Statement.close
+.done:
+    mov eax, ebx
     pop rbx
     ret
