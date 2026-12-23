@@ -1,0 +1,12 @@
+%include "asmonly.inc"
+
+%macro status 2
+string %1, %2
+%endmacro
+
+status Status.ok, "200 OK"
+status Status.bad_request, "400 Bad Request"
+status Status.not_found, "404 Not Found"
+status Status.method_not_allowed, "405 Method Not Allowed"
+status Status.headers_too_large, "431 Request Header Fields Too Large"
+status Status.server_error, "500 Internal Server Error"

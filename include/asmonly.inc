@@ -1,0 +1,17 @@
+default rel
+
+%include "system.inc"
+%include "object.inc"
+%include "string.inc"
+%include "buffer.inc"
+%include "console.inc"
+%include "status.inc"
+%include "request.inc"
+%include "response.inc"
+%include "handler.inc"
+%include "component.inc"
+%include "page.inc"
+%include "asset.inc"
+%include "router.inc"
+%include "server.inc"
+%include "html.inc"
