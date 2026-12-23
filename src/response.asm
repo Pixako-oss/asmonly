@@ -8,7 +8,7 @@ content_type ContentType.html, "text/html; charset=utf-8"
 content_type ContentType.css, "text/css; charset=utf-8"
 content_type ContentType.plain, "text/plain; charset=utf-8"
 
-buffer headers, 1024
+buffer headers, 8192
 
 %macro header 1+
     lea rdi, [headers]
@@ -43,6 +43,74 @@ method Response.fail
     pop rbx
     ret
 
+method Response.is_safe
+    mov rcx, [rdi + String.length]
+    mov rsi, [rdi + String.data]
+.next:
+    test rcx, rcx
+    jz .safe
+    cmp byte [rsi + rcx - 1], " "
+    jb .unsafe
+    dec rcx
+    jmp .next
+.safe:
+    mov eax, 1
+    ret
+.unsafe:
+    xor eax, eax
+    ret
+
+method Response.header
+    push rbx
+    push r12
+    push r13
+    mov rbx, [rdi + Response.headers]
+    mov r12, rsi
+    mov r13, rdx
+    mov rdi, rdx
+    call Response.is_safe
+    test eax, eax
+    jz .refuse
+    mov rdi, rbx
+    mov rsi, r12
+    call Buffer.append_string
+    mov rdi, rbx
+    literal rsi, ": "
+    call Buffer.append_string
+    mov rdi, rbx
+    mov rsi, r13
+    call Buffer.append_string
+    mov rdi, rbx
+    literal rsi, 13, 10
+    call Buffer.append_string
+    jmp .done
+.refuse:
+    mov qword [rbx + Buffer.overflow], 1
+.done:
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+method Response.redirect
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+    lea rsi, [Status.see_other]
+    call Response.fail
+    mov rdi, rbx
+    literal rsi, "Location"
+    mov rdx, r12
+    call Response.header
+    mov rdi, rbx
+    literal rsi, "Cache-Control"
+    literal rdx, "no-store"
+    call Response.header
+    pop r12
+    pop rbx
+    ret
+
 method Response.build_headers
     push rbx
     mov rbx, rdi
@@ -59,12 +127,11 @@ method Response.build_headers
     mov rsi, [rbx + Response.body]
     mov rsi, [rsi + String.length]
     call Buffer.append_number
-    lea rax, [Status.method_not_allowed]
-    cmp [rbx + Response.status], rax
-    jne .finish
-    header 13, 10, "Allow: GET, HEAD"
-.finish:
-    header 13, 10, "X-Content-Type-Options: nosniff", 13, 10, "Connection: close", 13, 10, 13, 10
+    header 13, 10
+    lea rdi, [headers]
+    mov rsi, [rbx + Response.headers]
+    call Buffer.append_string
+    header "X-Content-Type-Options: nosniff", 13, 10, "Connection: close", 13, 10, 13, 10
     pop rbx
     ret
 
@@ -76,8 +143,13 @@ method Response.send
     mov r12, rsi
     mov r13, rdx
     mov rax, [rbx + Response.body]
-    cmp qword [rax + Buffer.overflow], 0
-    je .build
+    mov rcx, [rbx + Response.headers]
+    mov rax, [rax + Buffer.overflow]
+    or rax, [rcx + Buffer.overflow]
+    jz .build
+    mov rdi, rcx
+    call Buffer.clear
+    mov rdi, rbx
     lea rsi, [Status.server_error]
     call Response.fail
 .build:

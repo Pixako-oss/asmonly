@@ -75,3 +75,64 @@ method Url.decode
     pop r12
     pop rbx
     ret
+
+method Url.is_unreserved
+    movzx eax, byte [rdi]
+    mov ecx, eax
+    or ecx, 0x20
+    sub ecx, "a"
+    cmp ecx, 26
+    jb .yes
+    lea ecx, [eax - "0"]
+    cmp ecx, 10
+    jb .yes
+    cmp al, "-"
+    je .yes
+    cmp al, "."
+    je .yes
+    cmp al, "_"
+    je .yes
+    cmp al, "~"
+    je .yes
+    xor eax, eax
+    ret
+.yes:
+    mov eax, 1
+    ret
+
+method Url.encode
+    push rbx
+    push r12
+    push r13
+    mov rbx, rdi
+    mov r12, [rsi + String.data]
+    mov r13, [rsi + String.length]
+    add r13, r12
+.next:
+    cmp r12, r13
+    jae .done
+    mov rdi, r12
+    call Url.is_unreserved
+    test eax, eax
+    jnz .plain
+    mov rdi, rbx
+    literal rsi, "%"
+    call Buffer.append_string
+    mov rdi, rbx
+    mov rsi, r12
+    mov edx, 1
+    call Hex.encode
+    jmp .advance
+.plain:
+    mov rdi, rbx
+    mov rsi, r12
+    mov edx, 1
+    call Buffer.append
+.advance:
+    inc r12
+    jmp .next
+.done:
+    pop r13
+    pop r12
+    pop rbx
+    ret

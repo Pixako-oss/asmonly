@@ -18,6 +18,3 @@ __SECT__
 
 extern Server.run
 extern Connection.serve
-extern Socket.listen
-extern Socket.write_all
-extern Socket.finish

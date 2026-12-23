@@ -1,4 +1,5 @@
 SOURCES := $(wildcard src/*.asm)
+HEADERS := $(wildcard include/*.inc)
 OBJECTS := $(SOURCES:src/%.asm=build/%.o)
 LIBRARY := build/libasmonly.a
 
@@ -8,13 +9,11 @@ $(LIBRARY): $(OBJECTS)
 	rm -f $@
 	ar rcs $@ $^
 
-build/%.o: src/%.asm Makefile
+build/%.o: src/%.asm $(HEADERS) Makefile
 	@mkdir -p $(@D)
-	nasm -f elf64 -I include/ -MD $(@:.o=.d) -o $@ $<
+	nasm -f elf64 -I include/ -o $@ $<
 
 clean:
 	rm -rf build
-
--include $(OBJECTS:.o=.d)
 
 .PHONY: all clean

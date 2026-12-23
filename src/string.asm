@@ -31,3 +31,38 @@ method String.index
     jmp .scan
 .done:
     ret
+
+method String.starts_with
+    mov rdx, [rsi + String.length]
+    cmp rdx, [rdi + String.length]
+    ja .no
+    mov rdi, [rdi + String.data]
+    mov rsi, [rsi + String.data]
+    jmp Memory.equals
+.no:
+    xor eax, eax
+    ret
+
+method String.parse_number
+    mov rsi, [rdi + String.data]
+    mov rdx, [rdi + String.length]
+    xor eax, eax
+    mov ecx, 18
+    cmp rdx, rcx
+    ja .invalid
+.digit:
+    test rdx, rdx
+    jz .done
+    movzx ecx, byte [rsi]
+    sub ecx, "0"
+    cmp ecx, 9
+    ja .invalid
+    imul rax, rax, 10
+    add rax, rcx
+    inc rsi
+    dec rdx
+    jmp .digit
+.invalid:
+    xor eax, eax
+.done:
+    ret

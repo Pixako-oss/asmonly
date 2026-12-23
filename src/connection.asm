@@ -3,6 +3,7 @@
 %define BODY_CAPACITY 262144
 
 buffer body, BODY_CAPACITY
+buffer extra_headers, 4096
 
 section .data
 
@@ -12,6 +13,7 @@ istruc Response
     at Response.status, dq Status.ok
     at Response.type, dq ContentType.plain
     at Response.body, dq body
+    at Response.headers, dq extra_headers
 iend
 
 section .bss

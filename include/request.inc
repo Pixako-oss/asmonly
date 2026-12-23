@@ -10,5 +10,7 @@ endstruc
 
 extern Request.receive
 extern Request.parameter
+extern Request.header
+extern Request.cookie
 extern Request.is_head
 extern Request.is_readable
