@@ -1,6 +1,7 @@
 %include "asmonly.inc"
 
 %define BODY_CAPACITY 262144
+%define TRANSFER_SHIFT 14
 
 buffer body, BODY_CAPACITY
 buffer extra_headers, 4096
@@ -16,11 +17,6 @@ istruc Response
     at Response.headers, dq extra_headers
     at Response.persistent, dq 0
 iend
-
-section .rodata
-
-align 8, db 0
-default_signal: dq SIG_DFL, 0, 0, 0
 
 section .bss
 
@@ -39,13 +35,21 @@ method Connection.reset
     rep stosb
     ret
 
-method Connection.allow_waiting
-    mov edi, SIGCHLD
-    lea rsi, [default_signal]
-    xor edx, edx
-    mov r10d, 8
-    system rt_sigaction
-    ret
+method Connection.renew
+    lea rax, [Status.ok]
+    mov [response + Response.status], rax
+    lea rax, [body]
+    mov [response + Response.body], rax
+    mov qword [response + Response.persistent], 0
+    lea rdi, [extra_headers]
+    jmp Buffer.clear
+
+method Connection.limit_sending
+    mov rax, [response + Response.body]
+    mov rdi, [rax + String.length]
+    shr rdi, TRANSFER_SHIFT
+    add edi, CONNECTION_SECONDS
+    jmp Connection.limit
 
 method Connection.wait
     sub rsp, 24
@@ -72,6 +76,7 @@ method Connection.respond
     mov rsi, rdx
     call Response.fail
 .send:
+    call Connection.limit_sending
     lea rdi, [request]
     call Request.is_head
     mov rdx, rax
@@ -87,7 +92,6 @@ method Connection.serve
     push r13
     mov rbx, rdi
     mov r12, rsi
-    call Connection.allow_waiting
     mov edi, CONNECTION_SECONDS
     call Connection.limit
 .next:
@@ -105,6 +109,11 @@ method Connection.serve
     call Request.is_persistent
     test eax, eax
     jz .last
+    mov rdi, rbx
+    lea rsi, [request]
+    call Router.is_stateless
+    test rax, rax
+    jnz .respond
     system fork
     test rax, rax
     js .last
@@ -113,10 +122,19 @@ method Connection.serve
     call Connection.wait
     test eax, eax
     jnz .finish
+.wait:
     call Connection.reset
     mov edi, IDLE_SECONDS
     call Connection.limit
     jmp .next
+.respond:
+    mov qword [response + Response.persistent], 1
+    mov rdi, rbx
+    mov rsi, r12
+    xor edx, edx
+    call Connection.respond
+    call Connection.renew
+    jmp .wait
 .child:
     mov edi, CONNECTION_SECONDS
     call Connection.limit
@@ -133,6 +151,8 @@ method Connection.serve
     mov rdx, r13
     call Connection.respond
 .finish:
+    mov edi, FINISH_SECONDS
+    call Connection.limit
     mov rdi, r12
     call Socket.finish
     pop r13

@@ -5,13 +5,13 @@ buffer banner, 128
 section .rodata
 
 align 8, db 0
-ignore_signal: dq SIG_IGN, 0, 0, 0
+default_signal: dq SIG_DFL, 0, 0, 0
 
 section .text
 
-method Server.reap_children
+method Server.allow_waiting
     mov edi, SIGCHLD
-    lea rsi, [ignore_signal]
+    lea rsi, [default_signal]
     xor edx, edx
     mov r10d, 8
     system rt_sigaction
@@ -34,23 +34,45 @@ method Server.announce
     pop rbx
     ret
 
+method Server.accept
+    sub rsp, SocketAddress_size + 8
+    mov qword [rsp + SocketAddress_size], SocketAddress_size
+    mov rsi, rsp
+    lea rdx, [rsp + SocketAddress_size]
+    mov r10d, SOCK_CLOEXEC
+    system accept4
+    mov edx, [rsp + SocketAddress.address]
+    add rsp, SocketAddress_size + 8
+    ret
+
 method Server.accept_loop
     push rbx
     push r12
     push r13
+    push r14
     mov rbx, rdi
     mov r12, rsi
 .accept:
+    call Visitors.collect
     mov rdi, r12
-    xor esi, esi
-    xor edx, edx
-    system accept
+    call Server.accept
     test rax, rax
     js .accept
     mov r13, rax
+    mov r14d, edx
+    call Visitors.collect
+    mov rdi, r14
+    call Visitors.is_allowed
+    test eax, eax
+    jz .close
     system fork
     test rax, rax
+    js .close
     jz .child
+    mov rdi, rax
+    mov rsi, r14
+    call Visitors.add
+.close:
     mov rdi, r13
     system close
     jmp .accept
@@ -73,7 +95,7 @@ method Server.run
     test rax, rax
     js .failed
     mov r12, rax
-    call Server.reap_children
+    call Server.allow_waiting
     mov rdi, rbx
     call Server.announce
     mov rdi, rbx

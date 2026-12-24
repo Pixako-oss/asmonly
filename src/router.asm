@@ -78,6 +78,15 @@ method Router.allowed_method
     cmovne rax, [rcx + Route.method]
     ret
 
+method Router.is_stateless
+    call Router.find
+    test rax, rax
+    jz .done
+    mov rax, [rax + Object.vtable]
+    mov rax, [rax + HandlerTable.stateless]
+.done:
+    ret
+
 method Router.dispatch
     push rbx
     push r12
@@ -85,6 +94,12 @@ method Router.dispatch
     mov rbx, rdi
     mov r12, rsi
     mov r13, rdx
+    mov rdi, rsi
+    call Request.is_foreign
+    test eax, eax
+    jnz .foreign
+    mov rdi, rbx
+    mov rsi, r12
     call Router.find
     test rax, rax
     jz .refuse
@@ -92,6 +107,11 @@ method Router.dispatch
     mov rsi, r12
     mov rdx, r13
     invoke HandlerTable.handle
+    jmp .done
+.foreign:
+    mov rdi, r13
+    lea rsi, [Status.forbidden]
+    call Response.fail
     jmp .done
 .refuse:
     mov rdi, rbx

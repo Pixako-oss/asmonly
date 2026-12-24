@@ -8,7 +8,6 @@
 %define SYS.socket 41
 %define SYS.connect 42
 %define SYS.sendto 44
-%define SYS.accept 43
 %define SYS.shutdown 48
 %define SYS.bind 49
 %define SYS.listen 50
@@ -18,6 +17,7 @@
 %define SYS.exit 60
 %define SYS.wait4 61
 %define SYS.time 201
+%define SYS.accept4 288
 %define SYS.pipe2 293
 %define SYS.getrandom 318
 
@@ -36,7 +36,7 @@
 %define SHUT_WR 1
 %define SIGCHLD 17
 %define SIG_DFL 0
-%define SIG_IGN 1
+%define WNOHANG 1
 %define STDIN 0
 %define STDOUT 1
 

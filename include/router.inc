@@ -31,3 +31,4 @@ __SECT__
 extern Method.post
 extern Router.add
 extern Router.dispatch
+extern Router.is_stateless

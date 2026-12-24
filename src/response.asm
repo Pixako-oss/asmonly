@@ -114,6 +114,8 @@ method Response.redirect
 method Response.build_headers
     push rbx
     mov rbx, rdi
+    lea rdi, [headers]
+    call Buffer.clear
     header "HTTP/1.1 "
     lea rdi, [headers]
     mov rsi, [rbx + Response.status]
@@ -131,7 +133,7 @@ method Response.build_headers
     lea rdi, [headers]
     mov rsi, [rbx + Response.headers]
     call Buffer.append_string
-    header "X-Content-Type-Options: nosniff", 13, 10, "Connection: "
+    header "X-Content-Type-Options: nosniff", 13, 10, "X-Frame-Options: DENY", 13, 10, "Referrer-Policy: strict-origin-when-cross-origin", 13, 10, "Connection: "
     literal rsi, "close"
     literal rax, "keep-alive"
     cmp qword [rbx + Response.persistent], 0

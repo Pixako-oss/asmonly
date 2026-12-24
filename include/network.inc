@@ -6,6 +6,7 @@ struc SocketAddress
 endstruc
 
 extern Address.parse
+extern Address.is_private
 extern Resolver.resolve
 extern Socket.listen
 extern Socket.connect

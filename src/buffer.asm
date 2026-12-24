@@ -1,5 +1,7 @@
 %include "asmonly.inc"
 
+%define ESCAPED_CHARACTERS (1 << '"') | (1 << '&') | (1 << "'") | (1 << '<') | (1 << '>')
+
 struc Entity
     .character resq 1
     .replacement resq 1
@@ -28,6 +30,37 @@ method Buffer.append
     add [rdi + String.length], rdx
     mov rdi, [rdi + String.data]
     add rdi, rcx
+    cmp rdx, 16
+    ja .long
+    cmp rdx, 8
+    jae .eight
+    cmp rdx, 4
+    jae .four
+    test rdx, rdx
+    jz .done
+    movzx eax, byte [rsi]
+    movzx ecx, byte [rsi + rdx - 1]
+    mov r8, rdx
+    shr r8, 1
+    movzx r9d, byte [rsi + r8]
+    mov [rdi + r8], r9b
+    mov [rdi], al
+    mov [rdi + rdx - 1], cl
+.done:
+    ret
+.four:
+    mov eax, [rsi]
+    mov ecx, [rsi + rdx - 4]
+    mov [rdi], eax
+    mov [rdi + rdx - 4], ecx
+    ret
+.eight:
+    mov rax, [rsi]
+    mov rcx, [rsi + rdx - 8]
+    mov [rdi], rax
+    mov [rdi + rdx - 8], rcx
+    ret
+.long:
     mov rcx, rdx
     rep movsb
     ret
@@ -50,11 +83,28 @@ method Buffer.append_escaped_character
     add rcx, Entity_size
     cmp rcx, r8
     jb .search
-    mov edx, 1
-    jmp Buffer.append
+    ret
 .replace:
     mov rsi, [rcx + Entity.replacement]
     jmp Buffer.append_string
+
+method Buffer.plain_length
+    mov rcx, ESCAPED_CHARACTERS
+    mov rdx, rdi
+.next:
+    cmp rdx, rsi
+    jae .done
+    movzx eax, byte [rdx]
+    cmp eax, 63
+    ja .advance
+    bt rcx, rax
+    jc .done
+.advance:
+    inc rdx
+    jmp .next
+.done:
+    sub rdx, rdi
+    ret
 
 method Buffer.append_escaped
     push rbx
@@ -65,6 +115,15 @@ method Buffer.append_escaped
     mov r13, [rsi + String.length]
     add r13, r12
 .next:
+    cmp r12, r13
+    jae .done
+    mov rdi, r12
+    mov rsi, r13
+    call Buffer.plain_length
+    mov rdi, rbx
+    mov rsi, r12
+    add r12, rdx
+    call Buffer.append
     cmp r12, r13
     jae .done
     mov rdi, rbx

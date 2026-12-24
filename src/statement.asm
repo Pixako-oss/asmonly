@@ -355,6 +355,16 @@ method Statement.fetch
     pop rbx
     ret
 
+method Statement.finish
+    call Statement.receive
+    test rax, rax
+    jz .done
+    cmp byte [rax], END_OF_ROWS
+    sete al
+    movzx eax, al
+.done:
+    ret
+
 method Statement.close
     cmp qword [Database.socket], 0
     jl .done

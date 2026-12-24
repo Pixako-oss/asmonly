@@ -7,6 +7,7 @@ extern Database.connect
 extern Database.close
 extern Database.is_configured
 extern Database.fail
+extern Database.lock
 extern Database.report
 extern Database.socket
 extern Authentication.run
@@ -19,11 +20,13 @@ extern Packet.terminated
 extern Packet.send
 extern Packet.receive
 extern Packet.end
+extern Packet.reset
 extern Packet.read_length
 extern Statement.prepare
 extern Statement.bind
 extern Statement.execute
 extern Statement.fetch
+extern Statement.finish
 extern Statement.close
 extern Statement.inserted
 extern Arena.store

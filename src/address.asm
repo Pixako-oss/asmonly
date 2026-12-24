@@ -2,6 +2,27 @@
 
 section .text
 
+method Address.is_private
+    bswap edi
+    mov eax, 1
+    mov ecx, edi
+    shr ecx, 24
+    cmp ecx, 127
+    je .done
+    cmp ecx, 10
+    je .done
+    mov ecx, edi
+    shr ecx, 20
+    cmp ecx, 0xac1
+    je .done
+    mov ecx, edi
+    shr ecx, 16
+    cmp ecx, 0xc0a8
+    je .done
+    xor eax, eax
+.done:
+    ret
+
 method Address.parse
     mov rcx, [rdi + String.length]
     mov rdi, [rdi + String.data]

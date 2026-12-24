@@ -3,6 +3,9 @@
 %define BACKLOG 128
 %define CONNECTION_SECONDS 30
 %define IDLE_SECONDS 15
+%define FINISH_SECONDS 5
+%define CONNECTION_LIMIT 512
+%define ADDRESS_LIMIT 64
 
 struc Server
     .router resq 1
@@ -18,4 +21,7 @@ __SECT__
 %endmacro
 
 extern Server.run
+extern Visitors.add
+extern Visitors.collect
+extern Visitors.is_allowed
 extern Connection.serve

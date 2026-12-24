@@ -51,10 +51,9 @@ method Model.fetch
     mov r12d, eax
     test eax, eax
     jle .close
-    mov rdi, rsp
-    call Statement.fetch
+    call Statement.finish
     test eax, eax
-    jnz .failed
+    jz .failed
 .close:
     call Statement.close
     mov eax, r12d

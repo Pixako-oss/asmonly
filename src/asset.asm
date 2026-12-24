@@ -6,6 +6,14 @@ align 8, db 0
 Asset.table:
 istruc HandlerTable
     at HandlerTable.handle, dq Asset.handle
+    at HandlerTable.stateless, dq 1
+iend
+
+section .data
+
+align 8, db 0
+served:
+istruc Buffer
 iend
 
 section .text
@@ -13,6 +21,7 @@ section .text
 method Asset.handle
     mov rax, [rdi + Asset.type]
     mov [rdx + Response.type], rax
-    lea rsi, [rdi + Asset.content]
-    mov rdi, rdx
-    jmp Response.write
+    assign served, rdi + Asset.content
+    lea rax, [served]
+    mov [rdx + Response.body], rax
+    ret

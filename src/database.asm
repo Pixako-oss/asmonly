@@ -120,11 +120,43 @@ method Database.connect
 .done:
     ret
 
+method Database.lock
+    push rbx
+    sub rsp, VALUE_SIZE
+    mov rbx, rdi
+    literal rdi, "SELECT GET_LOCK(?,5)"
+    call Statement.prepare
+    test rax, rax
+    jz .done
+    mov edi, TYPE_TEXT
+    mov rsi, rbx
+    call Statement.bind
+    call Statement.execute
+    test eax, eax
+    jz .done
+    mov rdi, rsp
+    call Statement.fetch
+    cmp eax, 1
+    mov eax, 0
+    jne .done
+    call Statement.finish
+    test eax, eax
+    jz .done
+    call Statement.close
+    xor eax, eax
+    cmp qword [rsp], 1
+    sete al
+.done:
+    add rsp, VALUE_SIZE
+    pop rbx
+    ret
+
 method Database.close
     mov rdi, [Database.socket]
     test rdi, rdi
     js .done
     system close
     mov qword [Database.socket], -1
+    jmp Packet.reset
 .done:
     ret

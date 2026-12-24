@@ -2,6 +2,7 @@
 
 %define PACKET_CAPACITY 262144
 %define PACKET_HEADER 4
+%define STREAM_CAPACITY 16384
 
 buffer outgoing, PACKET_CAPACITY
 
@@ -10,6 +11,9 @@ section .bss
 Packet.end: resq 1
 sequence: resq 1
 incoming: resb PACKET_CAPACITY + 1
+stream: resb STREAM_CAPACITY
+position: resq 1
+available: resq 1
 
 section .text
 
@@ -88,12 +92,61 @@ method Packet.send
 .done:
     ret
 
+method Packet.reset
+    mov qword [available], 0
+    ret
+
+method Packet.fill
+    mov rdi, [Database.socket]
+    lea rsi, [stream]
+    mov [position], rsi
+    mov edx, STREAM_CAPACITY
+    system read
+    test rax, rax
+    jle .failed
+    mov [available], rax
+    ret
+.failed:
+    xor eax, eax
+    ret
+
+method Packet.read
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov r12, rsi
+.next:
+    test r12, r12
+    jz .complete
+    cmp qword [available], 0
+    jne .copy
+    call Packet.fill
+    test rax, rax
+    jz .done
+.copy:
+    mov rcx, [available]
+    cmp rcx, r12
+    cmova rcx, r12
+    sub r12, rcx
+    sub [available], rcx
+    mov rdi, rbx
+    add rbx, rcx
+    mov rsi, [position]
+    add [position], rcx
+    rep movsb
+    jmp .next
+.complete:
+    mov eax, 1
+.done:
+    pop r12
+    pop rbx
+    ret
+
 method Packet.receive
     push rbx
-    lea rsi, [incoming]
-    mov rdi, [Database.socket]
-    mov edx, PACKET_HEADER
-    call Socket.read_all
+    lea rdi, [incoming]
+    mov esi, PACKET_HEADER
+    call Packet.read
     test eax, eax
     jz .done
     mov ebx, [incoming]
@@ -107,10 +160,9 @@ method Packet.receive
     jz .done
     cmp ebx, PACKET_CAPACITY
     ja .done
-    mov rdi, [Database.socket]
-    lea rsi, [incoming]
-    mov rdx, rbx
-    call Socket.read_all
+    lea rdi, [incoming]
+    mov rsi, rbx
+    call Packet.read
     test eax, eax
     jz .done
     lea rax, [incoming]
